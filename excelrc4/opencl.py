@@ -61,38 +61,115 @@ def _load_library():
         "on Linux you may also need the ICD loader (ocl-icd)." % last)
 
 
-_cl = _load_library()
+_SIGNATURES = {
+    "clGetPlatformIDs": ([c_uint, POINTER(c_void_p), POINTER(c_uint)], c_int),
+    "clGetDeviceIDs": ([c_void_p, c_ulonglong, c_uint, POINTER(c_void_p), POINTER(c_uint)], c_int),
+    "clGetDeviceInfo": ([c_void_p, c_uint, c_size_t, c_void_p, POINTER(c_size_t)], c_int),
+    "clCreateContext": ([c_void_p, c_uint, POINTER(c_void_p), c_void_p, c_void_p, POINTER(c_int)], c_void_p),
+    "clCreateCommandQueue": ([c_void_p, c_void_p, c_ulonglong, POINTER(c_int)], c_void_p),
+    "clCreateProgramWithSource": ([c_void_p, c_uint, POINTER(c_char_p), POINTER(c_size_t),
+                                   POINTER(c_int)], c_void_p),
+    "clBuildProgram": ([c_void_p, c_uint, POINTER(c_void_p), c_char_p, c_void_p, c_void_p], c_int),
+    "clGetProgramBuildInfo": ([c_void_p, c_void_p, c_uint, c_size_t, c_void_p, POINTER(c_size_t)], c_int),
+    "clCreateKernel": ([c_void_p, c_char_p, POINTER(c_int)], c_void_p),
+    "clGetKernelWorkGroupInfo": ([c_void_p, c_void_p, c_uint, c_size_t, c_void_p,
+                                  POINTER(c_size_t)], c_int),
+    "clCreateBuffer": ([c_void_p, c_ulonglong, c_size_t, c_void_p, POINTER(c_int)], c_void_p),
+    "clSetKernelArg": ([c_void_p, c_uint, c_size_t, c_void_p], c_int),
+    "clEnqueueNDRangeKernel": ([c_void_p, c_void_p, c_uint, POINTER(c_size_t), POINTER(c_size_t),
+                                POINTER(c_size_t), c_uint, c_void_p, c_void_p], c_int),
+    "clEnqueueWriteBuffer": ([c_void_p, c_void_p, c_uint, c_size_t, c_size_t, c_void_p, c_uint,
+                              c_void_p, c_void_p], c_int),
+    "clEnqueueReadBuffer": ([c_void_p, c_void_p, c_uint, c_size_t, c_size_t, c_void_p, c_uint,
+                             c_void_p, c_void_p], c_int),
+    "clFinish": ([c_void_p], c_int),
+}
+
+_LIB = None
+_BOUND = {}
 
 
-def _bind(name, argtypes, restype=c_int):
-    fn = getattr(_cl, name)
-    fn.argtypes = argtypes
-    fn.restype = restype
+def _lib():
+    """Load the OpenCL runtime on first use, so `--help` works without a driver."""
+    global _LIB
+    if _LIB is None:
+        _LIB = _load_library()
+    return _LIB
+
+
+def _f(name):
+    fn = _BOUND.get(name)
+    if fn is None:
+        fn = getattr(_lib(), name)
+        argtypes, restype = _SIGNATURES[name]
+        fn.argtypes = argtypes
+        fn.restype = restype
+        _BOUND[name] = fn
     return fn
 
 
-clGetPlatformIDs = _bind("clGetPlatformIDs", [c_uint, POINTER(c_void_p), POINTER(c_uint)])
-clGetDeviceIDs = _bind("clGetDeviceIDs", [c_void_p, c_ulonglong, c_uint, POINTER(c_void_p), POINTER(c_uint)])
-clGetDeviceInfo = _bind("clGetDeviceInfo", [c_void_p, c_uint, c_size_t, c_void_p, POINTER(c_size_t)])
-clCreateContext = _bind("clCreateContext", [c_void_p, c_uint, POINTER(c_void_p), c_void_p, c_void_p, POINTER(c_int)], c_void_p)
-clCreateCommandQueue = _bind("clCreateCommandQueue", [c_void_p, c_void_p, c_ulonglong, POINTER(c_int)], c_void_p)
-clCreateProgramWithSource = _bind("clCreateProgramWithSource", [c_void_p, c_uint, POINTER(c_char_p), POINTER(c_size_t), POINTER(c_int)], c_void_p)
-clBuildProgram = _bind("clBuildProgram", [c_void_p, c_uint, POINTER(c_void_p), c_char_p, c_void_p, c_void_p])
-clGetProgramBuildInfo = _bind("clGetProgramBuildInfo", [c_void_p, c_void_p, c_uint, c_size_t, c_void_p, POINTER(c_size_t)])
-clCreateKernel = _bind("clCreateKernel", [c_void_p, c_char_p, POINTER(c_int)], c_void_p)
-clGetKernelWorkGroupInfo = _bind("clGetKernelWorkGroupInfo", [c_void_p, c_void_p, c_uint, c_size_t, c_void_p, POINTER(c_size_t)])
-clCreateBuffer = _bind("clCreateBuffer", [c_void_p, c_ulonglong, c_size_t, c_void_p, POINTER(c_int)], c_void_p)
-clSetKernelArg = _bind("clSetKernelArg", [c_void_p, c_uint, c_size_t, c_void_p])
-clEnqueueNDRangeKernel = _bind("clEnqueueNDRangeKernel",
-                               [c_void_p, c_void_p, c_uint, POINTER(c_size_t), POINTER(c_size_t),
-                                POINTER(c_size_t), c_uint, c_void_p, c_void_p])
-clEnqueueWriteBuffer = _bind("clEnqueueWriteBuffer",
-                             [c_void_p, c_void_p, c_uint, c_size_t, c_size_t, c_void_p,
-                              c_uint, c_void_p, c_void_p])
-clEnqueueReadBuffer = _bind("clEnqueueReadBuffer",
-                            [c_void_p, c_void_p, c_uint, c_size_t, c_size_t, c_void_p,
-                             c_uint, c_void_p, c_void_p])
-clFinish = _bind("clFinish", [c_void_p])
+def clGetPlatformIDs(*a):
+    return _f("clGetPlatformIDs")(*a)
+
+
+def clGetDeviceIDs(*a):
+    return _f("clGetDeviceIDs")(*a)
+
+
+def clGetDeviceInfo(*a):
+    return _f("clGetDeviceInfo")(*a)
+
+
+def clCreateContext(*a):
+    return _f("clCreateContext")(*a)
+
+
+def clCreateCommandQueue(*a):
+    return _f("clCreateCommandQueue")(*a)
+
+
+def clCreateProgramWithSource(*a):
+    return _f("clCreateProgramWithSource")(*a)
+
+
+def clBuildProgram(*a):
+    return _f("clBuildProgram")(*a)
+
+
+def clGetProgramBuildInfo(*a):
+    return _f("clGetProgramBuildInfo")(*a)
+
+
+def clCreateKernel(*a):
+    return _f("clCreateKernel")(*a)
+
+
+def clGetKernelWorkGroupInfo(*a):
+    return _f("clGetKernelWorkGroupInfo")(*a)
+
+
+def clCreateBuffer(*a):
+    return _f("clCreateBuffer")(*a)
+
+
+def clSetKernelArg(*a):
+    return _f("clSetKernelArg")(*a)
+
+
+def clEnqueueNDRangeKernel(*a):
+    return _f("clEnqueueNDRangeKernel")(*a)
+
+
+def clEnqueueWriteBuffer(*a):
+    return _f("clEnqueueWriteBuffer")(*a)
+
+
+def clEnqueueReadBuffer(*a):
+    return _f("clEnqueueReadBuffer")(*a)
+
+
+def clFinish(*a):
+    return _f("clFinish")(*a)
 
 
 def _check(err, what):
