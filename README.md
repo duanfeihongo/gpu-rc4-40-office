@@ -1,6 +1,6 @@
-# excel97-rc4-cracker
+# gpu-rc4-40-office
 
-破解 Excel 97-2003（`.xls`）"打开密码"的工具 —— **不猜密码，直接穷举 40 位密钥**。
+Excel 97-2003（`.xls`）"打开密码"恢复工具 —— **不猜密码，直接穷举 40 位密钥**。
 
 > **English**: A GPU brute-forcer for the 40-bit RC4 key used by Excel 97-2003
 > workbooks. Instead of guessing passwords it enumerates the whole 2^40 key space,
