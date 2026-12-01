@@ -2,6 +2,7 @@
 
 **Excel 97-2003（`.xls`）"打开密码"恢复工具 —— 不猜密码，直接穷举 40 位密钥。**
 
+![CI](https://github.com/duanfeihongo/gpu-rc4-40-office/actions/workflows/ci.yml/badge.svg)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey.svg)]()
